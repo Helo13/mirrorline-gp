@@ -1,0 +1,22 @@
+[
+  {
+    "file": "1-cover.jpg",
+    "query": "?shot=cover&seed=1",
+    "description": "Mid-race Mirror Gate flip moment with glowing purple seam and title banner"
+  },
+  {
+    "file": "2-grid.jpg",
+    "query": "?shot=grid&seed=1",
+    "description": "Starting grid with all 8 karts lined up and player in 4th place"
+  },
+  {
+    "file": "3-items.jpg",
+    "query": "?shot=items&seed=1",
+    "description": "Close-up mid-race approaching a row of 3 glowing prismatic item boxes"
+  },
+  {
+    "file": "4-finish.jpg",
+    "query": "?shot=finish&seed=1",
+    "description": "Finish results screen showing standings, times, best laps, and mirror flips"
+  }
+]

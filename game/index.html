@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MIRRORLINE GP</title>
+  <style>
+    :root {
+      --cyan: #39f0ff;
+      --violet: #b94dff;
+      --magenta: #ff52e5;
+      --gold: #ffe14d;
+      --ink: #0f1320;
+      --glass: rgba(14, 18, 34, 0.84);
+      --border: rgba(255, 255, 255, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #111824;
+      color: #f6f8ff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #2e6f3b;
+    }
+
+    /* Quick action buttons (always unflipped) */
+    #top-controls {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(82px);
+      display: flex;
+      gap: 8px;
+      z-index: 15;
+    }
+    #top-controls.hidden { display: none; }
+
+    .mini-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--glass);
+      color: #eaf2ff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .mini-btn:hover { transform: scale(1.06); border-color: var(--cyan); }
+    .mini-btn.muted { color: #ff6b8b; border-color: rgba(255, 107, 139, 0.55); }
+
+    /* Overlay screens */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(28, 16, 48, 0.56), rgba(10, 12, 22, 0.80));
+      z-index: 30;
+    }
+    .overlay.hidden { display: none; }
+
+    .panel {
+      width: min(640px, 94vw);
+      background: linear-gradient(160deg, rgba(20, 22, 42, 0.94), rgba(12, 16, 30, 0.96));
+      border: 2px solid rgba(185, 77, 255, 0.52);
+      border-radius: 24px;
+      padding: 30px 32px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.62), 0 0 42px rgba(185, 77, 255, 0.20);
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(57, 240, 255, 0.12);
+      border: 1px solid rgba(57, 240, 255, 0.36);
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: clamp(36px, 6.2vw, 56px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      line-height: 1.02;
+      background: linear-gradient(92deg, #39f0ff 0%, #ffffff 48%, #ff52e5 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #c8d3eb;
+      line-height: 1.5;
+      max-width: 490px;
+      margin: 0 auto 20px;
+    }
+    .subtitle strong { color: #e8a2ff; }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 38px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #0e1020;
+      background: linear-gradient(90deg, #39f0ff, #c97aff, #ff6ef0);
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(185, 77, 255, 0.42);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .cta-btn:hover { transform: translateY(-2px) scale(1.02); filter: brightness(1.08); }
+    .cta-btn:active { transform: translateY(1px) scale(0.98); }
+
+    .sec-btn {
+      border: 1.5px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: #eff3ff;
+      border-radius: 12px;
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .sec-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--cyan); }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+      text-align: left;
+    }
+
+    .info-box {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .info-box h3 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #e4a3ff;
+      margin-bottom: 8px;
+    }
+
+    .key-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #d8e2f6;
+      padding: 3px 0;
+    }
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    .item-pills {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .item-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #eef3ff;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Results table */
+    #finish-panel { width: min(690px, 95vw); padding: 24px 26px; }
+    .finish-meta {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin: 10px 0 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #c8d6f5;
+    }
+    .finish-meta span b { color: var(--gold); }
+
+    table.results {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 18px;
+      font-size: 13px;
+      text-align: left;
+    }
+    table.results th {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #96a8cf;
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    table.results td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+    table.results tr.player-row {
+      background: linear-gradient(90deg, rgba(25, 226, 196, 0.20), rgba(185, 77, 255, 0.20));
+      font-weight: 800;
+    }
+    table.results tr.player-row td { color: #ffffff; }
+    .racer-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+    }
+    .rank-1 { color: #ffe14d; font-weight: 900; }
+    .rank-2 { color: #dce7f5; font-weight: 900; }
+    .rank-3 { color: #ff9b54; font-weight: 900; }
+
+    .btn-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+    @media (max-width: 580px) {
+      .info-grid { grid-template-columns: 1fr; }
+      .panel { padding: 20px 18px; }
+      #top-controls { top: 60px; left: 50%; transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game-canvas"></canvas>
+
+    <div id="top-controls" class="hidden">
+      <button id="btn-pause" class="mini-btn" title="Pause (P)">II</button>
+      <button id="btn-mute" class="mini-btn" title="Mute (M)">♪</button>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="menu-overlay" class="overlay">
+      <div class="panel">
+        <div class="eyebrow">8 Karts • 3 Laps • 12 Item Boxes • 2 Flips / Lap</div>
+        <h1 class="title">MIRRORLINE GP</h1>
+        <p class="subtitle">
+          Cross the glowing purple <strong>Mirror Gate</strong> halfway through each lap to
+          <strong>flip the entire track left-to-right</strong>, invert steering, and mirror the minimap
+          until the finish line snaps reality back!
+        </p>
+
+        <button id="btn-start" class="cta-btn" type="button">▶ START RACE</button>
+
+        <div class="info-grid">
+          <div class="info-box">
+            <h3>Controls</h3>
+            <div class="key-row"><span>Drive &amp; Steer</span><span><kbd>WASD</kbd> / <kbd>Arrows</kbd></span></div>
+            <div class="key-row"><span>Use Item</span><span><kbd>Space</kbd> / <kbd>Shift</kbd></span></div>
+            <div class="key-row"><span>Start / Restart</span><span><kbd>Enter</kbd></span></div>
+            <div class="key-row"><span>Pause / Mute</span><span><kbd>P</kbd> / <kbd>M</kbd></span></div>
+          </div>
+          <div class="info-box">
+            <h3>4 Track Items</h3>
+            <div class="item-pills">
+              <div class="item-pill"><span class="dot" style="background:#ff9524"></span>BOOST — Surge</div>
+              <div class="item-pill"><span class="dot" style="background:#34d8ff"></span>SHIELD — Block 1</div>
+              <div class="item-pill"><span class="dot" style="background:#b94dff"></span>OIL — Spin slick</div>
+              <div class="item-pill"><span class="dot" style="background:#ff52e5"></span>SWAP — Trade ahead</div>
+            </div>
+            <p style="font-size:11px;color:#9cb0d4;margin-top:8px;">
+              You start <strong>4th</strong> of 8. Drift corners for mini-turbos, avoid grass!
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="panel" style="width:min(380px,90vw);">
+        <div class="eyebrow">Race Paused</div>
+        <h2 class="title" style="font-size:34px;">PAUSED</h2>
+        <p class="subtitle" style="margin-bottom:20px;">Press <kbd>P</kbd> to resume or <kbd>Enter</kbd> to restart.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="cta-btn" style="padding:12px 26px;font-size:15px;" type="button">Resume</button>
+          <button id="btn-pause-restart" class="sec-btn" type="button">Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finish / Results Overlay -->
+    <div id="finish-overlay" class="overlay hidden">
+      <div id="finish-panel" class="panel">
+        <div id="finish-eyebrow" class="eyebrow">Checkered Flag</div>
+        <h2 id="finish-title" class="title" style="font-size:40px;">1ST PLACE!</h2>
+        <div class="finish-meta">
+          <span>TIME <b id="res-time">0:00.00</b></span>
+          <span>BEST LAP <b id="res-best">0:00.00</b></span>
+          <span>MIRROR FLIPS <b id="res-flips">6</b></span>
+        </div>
+        <table class="results">
+          <thead>
+            <tr>
+              <th>Pos</th>
+              <th>Driver</th>
+              <th>Time</th>
+              <th>Best Lap</th>
+              <th>Flips</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+        <div class="btn-row">
+          <button id="btn-restart" class="cta-btn" style="padding:13px 34px;font-size:16px;" type="button">↻ RACE AGAIN</button>
+          <button id="btn-menu" class="sec-btn" type="button">Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic scripts in dependency order (works on file:// and HTTP servers) -->
+  <script src="src/config.js"></script>
+  <script src="src/track.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/world.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
